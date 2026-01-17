@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pig Dice Game – Glass Neon UI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #020617;
+      --card: rgba(15, 23, 42, 0.96);
+      --panel: rgba(15, 23, 42, 0.9);
+      --border-soft: rgba(148, 163, 184, 0.5);
+      --text-main: #e5e7eb;
+      --text-muted: #9ca3af;
+      --accent-cyan: #22d3ee;
+      --accent-pink: #ec4899;
+      --accent-lime: #bef264;
+      --accent-gold: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1e293b 0, #020617 55%, #000 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-main);
+    }
+
+    /* soft glow corners */
+    .glow {
+      position: fixed;
+      width: 420px;
+      height: 420px;
+      border-radius: 999px;
+      filter: blur(70px);
+      opacity: 0.45;
+      z-index: -1;
+    }
+    .glow--left {
+      background: #be185d;
+      top: -80px;
+      left: -120px;
+    }
+    .glow--right {
+      background: #22c55e;
+      bottom: -120px;
+      right: -80px;
+    }
+
+    .game-frame {
+      width: min(1150px, 96vw);
+      border-radius: 32px;
+      padding: 26px;
+      background: radial-gradient(circle at top left,
+        rgba(148, 163, 184, 0.25),
+        rgba(15, 23, 42, 0.96));
+      box-shadow:
+        0 22px 70px rgba(0, 0, 0, 0.9),
+        0 0 40px rgba(56, 189, 248, 0.35);
+      backdrop-filter: blur(28px);
+    }
+
+    .game {
+      border-radius: 26px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      background: linear-gradient(135deg,
+        rgba(15, 23, 42, 0.96),
+        rgba(15, 23, 42, 0.9));
+      display: flex;
+      flex-direction: column;
+      padding: 26px 40px 24px;
+      gap: 22px;
+      position: relative;
+    }
+
+    /* ---------- HEADER ---------- */
+    .game-header {
+      text-align: center;
+    }
+
+    .title {
+      font-size: 1.25rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: #e5e7eb;
+    }
+
+    .subtitle {
+      margin-top: 5px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .subtitle-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent-pink);
+      box-shadow: 0 0 12px rgba(236, 72, 153, 0.9);
+    }
+
+    /* ---------- MAIN AREA ---------- */
+    .game-main {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 26px;
+      align-items: center;
+    }
+
+    .player {
+      background: var(--panel);
+      border-radius: 22px;
+      padding: 22px 26px 30px;
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+      transform: translateY(0) scale(1);
+      transition: transform 0.2s ease;
+    }
+
+    .player--active {
+      box-shadow:
+        0 22px 50px rgba(15, 23, 42, 1),
+        0 0 18px rgba(56, 189, 248, 0.7);
+    }
+
+    .player--active .player__name {
+      color: var(--accent-cyan);
+      text-shadow: 0 0 16px rgba(56, 189, 248, 0.9);
+    }
+
+    /* winner animation */
+    .player--winner {
+      background: radial-gradient(circle at top,
+        rgba(132, 204, 22, 0.2),
+        transparent 60%);
+      animation: winner-pop 0.7s ease-out forwards,
+                 winner-glow 1.4s ease-in-out infinite 0.7s;
+    }
+
+    .player--winner .player__name {
+      color: var(--accent-lime);
+      text-shadow: 0 0 18px rgba(190, 242, 100, 0.95);
+    }
+
+    .player__pill {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      background: linear-gradient(90deg, #22d3ee, #ec4899);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: #020617;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .player__pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #0f172a;
+    }
+
+    .player__name {
+      margin-top: 30px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .player__score {
+      margin-top: 6px;
+      font-size: 3.5rem;
+      font-weight: 700;
+      background: linear-gradient(180deg, #fbbf24, #f97316, #312e81);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .player__current-box {
+      margin-top: 16px;
+      background: rgba(15, 23, 42, 0.98);
+      padding: 14px 18px;
+      border-radius: 18px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      min-width: 170px;
+      text-align: center;
+      box-shadow: 0 16px 35px rgba(0, 0, 0, 0.9);
+    }
+
+    .player__label-current {
+      font-size: 0.78rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .player__current-score {
+      margin-top: 8px;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    /* ---------- CENTER PANEL ---------- */
+    .center-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .dice-wrapper {
+      background: radial-gradient(circle at top,
+        #0f172a 0%,
+        #1e293b 40%,
+        #000000 100%);
+      border-radius: 26px;
+      width: 120px;
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        0 22px 50px rgba(15, 23, 42, 1),
+        0 0 40px rgba(56, 189, 248, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      position: relative;
+    }
+
+    .dice-face {
+      font-size: 3.3rem;
+      color: #ffffff;
+    }
+
+    .dice-wrapper::after {
+      content: "LAST ROLL";
+      position: absolute;
+      bottom: -30px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .dice-bounce {
+      animation: dice-bounce 0.33s ease-out;
+    }
+
+    @keyframes dice-bounce {
+      0% { transform: translateY(0) scale(1); }
+      30% { transform: translateY(-10px) scale(1.05); }
+      70% { transform: translateY(3px) scale(0.97); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    .controls {
+      margin-top: 26px;
+      display: flex;
+      gap: 14px;
+    }
+
+    .btn {
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      padding: 10px 22px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.96);
+      color: var(--text-main);
+      cursor: pointer;
+      box-shadow:
+        0 16px 32px rgba(0, 0, 0, 0.9),
+        0 0 16px rgba(148, 163, 184, 0.5);
+      transition: transform 0.12s, box-shadow 0.12s, background 0.12s, color 0.12s;
+    }
+
+    .btn span.icon {
+      font-size: 1.1rem;
+    }
+
+    .btn--roll {
+      border-color: rgba(56, 189, 248, 0.9);
+      color: var(--accent-cyan);
+    }
+
+    .btn--hold {
+      border-color: rgba(190, 242, 100, 0.9);
+      color: var(--accent-lime);
+    }
+
+    .btn--new {
+      border-color: rgba(236, 72, 153, 0.9);
+      color: var(--accent-pink);
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow:
+        0 20px 40px rgba(0, 0, 0, 1),
+        0 0 22px rgba(56, 189, 248, 0.75);
+      background: radial-gradient(circle at top, #0b1120, #020617);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.9);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    /* ---------- STATUS BAR ---------- */
+    .status-bar {
+      align-self: center;
+      margin-top: 6px;
+      padding: 8px 20px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.85);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.4; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* winner animations keyframes */
+    @keyframes winner-pop {
+      0%   { transform: translateY(0) scale(1); }
+      40%  { transform: translateY(-10px) scale(1.08); }
+      70%  { transform: translateY(3px) scale(0.98); }
+      100% { transform: translateY(-4px) scale(1.03); }
+    }
+
+    @keyframes winner-glow {
+      0% {
+        box-shadow:
+          0 22px 50px rgba(0, 0, 0, 1),
+          0 0 16px rgba(190, 242, 100, 0.45);
+      }
+      50% {
+        box-shadow:
+          0 26px 60px rgba(0, 0, 0, 1),
+          0 0 30px rgba(190, 242, 100, 0.85);
+      }
+      100% {
+        box-shadow:
+          0 22px 50px rgba(0, 0, 0, 1),
+          0 0 16px rgba(190, 242, 100, 0.45);
+      }
+    }
+
+    /* confetti pieces */
+    .confetti {
+      position: fixed;
+      top: -10px;
+      width: 6px;
+      height: 14px;
+      border-radius: 999px;
+      opacity: 0.85;
+      pointer-events: none;
+      z-index: 9999;
+      animation: confetti-fall 2s ease-out forwards;
+    }
+
+    @keyframes confetti-fall {
+      0% {
+        transform: translate3d(0, -40px, 0) rotate(0deg);
+      }
+      100% {
+        transform: translate3d(0, 110vh, 0) rotate(360deg);
+      }
+    }
+
+    /* ---------- RESPONSIVE ---------- */
+    @media (max-width: 900px) {
+      .game {
+        padding: 22px 20px;
+      }
+
+      .game-main {
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+
+      .center-panel {
+        order: -1;
+      }
+
+      .player {
+        padding: 22px 20px 26px;
+      }
+
+      .controls {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .player__current-box {
+        min-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="glow glow--left"></div>
+  <div class="glow glow--right"></div>
+
+  <div class="game-frame">
+    <main class="game">
+      <!-- HEADER -->
+      <header class="game-header">
+        <div class="title">PIG DICE GAME</div>
+        <div class="subtitle">
+          FIRST TO 100 POINTS
+          <span class="subtitle-dot"></span>
+          RISK IT OR BANK IT
+        </div>
+      </header>
+
+      <!-- MAIN AREA -->
+      <section class="game-main">
+        <!-- Player 1 -->
+        <section class="player player--0 player--active">
+          <div class="player__pill">
+            <span class="player__pill-dot"></span>
+            P1
+          </div>
+          <div class="player__name">PLAYER 1</div>
+          <div class="player__score" id="score--0">0</div>
+          <div class="player__current-box">
+            <div class="player__label-current">CURRENT ROUND</div>
+            <div class="player__current-score" id="current--0">0</div>
+          </div>
+        </section>
+
+        <!-- Center dice + controls -->
+        <section class="center-panel">
+          <div class="dice-wrapper" id="dice-box">
+            <span class="dice-face" id="dice-value">🎲</span>
+          </div>
+
+          <div class="controls">
+            <button class="btn btn--roll" id="btn-roll">
+              <span class="icon">🎲</span>
+              <span>Roll</span>
+            </button>
+            <button class="btn btn--hold" id="btn-hold">
+              <span class="icon">🏦</span>
+              <span>Hold</span>
+            </button>
+            <button class="btn btn--new" id="btn-new">
+              <span class="icon">🔁</span>
+              <span>New Game</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Player 2 -->
+        <section class="player player--1">
+          <div class="player__pill">
+            <span class="player__pill-dot"></span>
+            P2
+          </div>
+          <div class="player__name">PLAYER 2</div>
+          <div class="player__score" id="score--1">0</div>
+          <div class="player__current-box">
+            <div class="player__label-current">CURRENT ROUND</div>
+            <div class="player__current-score" id="current--1">0</div>
+          </div>
+        </section>
+      </section>
+
+      <!-- STATUS -->
+      <div class="status-bar">
+        <span class="status-dot"></span>
+        <span id="status-text">PLAYER 1'S TURN – FIRST TO 100 WINS</span>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // DOM ELEMENTS
+    const player0El = document.querySelector(".player--0");
+    const player1El = document.querySelector(".player--1");
+    const score0El = document.getElementById("score--0");
+    const score1El = document.getElementById("score--1");
+    const current0El = document.getElementById("current--0");
+    const current1El = document.getElementById("current--1");
+    const diceBox = document.getElementById("dice-box");
+    const diceValueEl = document.getElementById("dice-value");
+    const statusText = document.getElementById("status-text");
+
+    const btnRoll = document.getElementById("btn-roll");
+    const btnHold = document.getElementById("btn-hold");
+    const btnNew = document.getElementById("btn-new");
+
+    const diceFaces = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+
+    // GAME STATE
+    let scores, currentScore, activePlayer, playing;
+
+    function init() {
+      scores = [0, 0];
+      currentScore = 0;
+      activePlayer = 0;
+      playing = true;
+
+      score0El.textContent = 0;
+      score1El.textContent = 0;
+      current0El.textContent = 0;
+      current1El.textContent = 0;
+      diceValueEl.textContent = "🎲";
+
+      player0El.classList.add("player--active");
+      player1El.classList.remove("player--active");
+      player0El.classList.remove("player--winner");
+      player1El.classList.remove("player--winner");
+
+      btnRoll.disabled = false;
+      btnHold.disabled = false;
+      statusText.textContent = "PLAYER 1'S TURN – FIRST TO 100 WINS";
+    }
+
+    function switchPlayer() {
+      document.getElementById(`current--${activePlayer}`).textContent = 0;
+      currentScore = 0;
+      activePlayer = activePlayer === 0 ? 1 : 0;
+      player0El.classList.toggle("player--active");
+      player1El.classList.toggle("player--active");
+      statusText.textContent = `PLAYER ${activePlayer + 1}'S TURN`;
+    }
+
+    function animateDice() {
+      diceBox.classList.remove("dice-bounce");
+      void diceBox.offsetWidth; // force reflow
+      diceBox.classList.add("dice-bounce");
+    }
+
+    // launch confetti on win
+    function launchConfetti() {
+      const colors = ["#22d3ee", "#ec4899", "#bef264", "#fbbf24"];
+      const pieces = 70;
+
+      for (let i = 0; i < pieces; i++) {
+        const piece = document.createElement("span");
+        piece.classList.add("confetti");
+
+        piece.style.left = Math.random() * 100 + "vw";
+        piece.style.backgroundColor =
+          colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDelay = Math.random() * 0.3 + "s";
+        piece.style.transform = `rotate(${Math.random() * 360}deg)`;
+
+        document.body.appendChild(piece);
+
+        setTimeout(() => piece.remove(), 2200);
+      }
+    }
+
+    // EVENTS
+    btnRoll.addEventListener("click", function () {
+      if (!playing) return;
+
+      const dice = Math.trunc(Math.random() * 6) + 1;
+
+      animateDice();
+      diceValueEl.textContent = diceFaces[dice - 1];
+
+      if (dice !== 1) {
+        currentScore += dice;
+        document.getElementById(`current--${activePlayer}`).textContent = currentScore;
+        statusText.textContent = `PLAYER ${activePlayer + 1} ROLLED A ${dice}`;
+      } else {
+        statusText.textContent = `OOPS! PLAYER ${activePlayer + 1} ROLLED A 1 – TURN LOST`;
+        switchPlayer();
+      }
+    });
+
+    btnHold.addEventListener("click", function () {
+      if (!playing) return;
+
+      scores[activePlayer] += currentScore;
+      document.getElementById(`score--${activePlayer}`).textContent = scores[activePlayer];
+
+      if (scores[activePlayer] >= 100) {
+        playing = false;
+        diceValueEl.textContent = "🏆";
+        statusText.textContent = `PLAYER ${activePlayer + 1} WINS THE GAME!`;
+
+        document
+          .querySelector(`.player--${activePlayer}`)
+          .classList.add("player--winner");
+        player0El.classList.remove("player--active");
+        player1El.classList.remove("player--active");
+        btnRoll.disabled = true;
+        btnHold.disabled = true;
+
+        // 🎉 Confetti!
+        launchConfetti();
+      } else {
+        switchPlayer();
+      }
+    });
+
+    btnNew.addEventListener("click", init);
+
+    init();
+  </script>
+</body>
+</html>
